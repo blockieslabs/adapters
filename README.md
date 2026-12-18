@@ -18,6 +18,13 @@ Non-deterministic and external work sits here behind narrow contracts so A1 stay
     - `yielded` — fuel exhausted (no result applied, BPS P-23/P-24);
     - `failed` — throw/trap/memory/module failure (run-local failure);
     - `invalid` — shape or cross-field violation (contract violation).
+- `src/wasm-step-engine.ts` — **WASM script adapter**:
+  - bounded `WebAssembly.Memory` (host import `env.memory`) and deterministic fuel import
+    `env.fuel(units)`;
+  - step ABI: snapshot JSON at offset 1024, `step(ptr, len) -> i32`, result JSON at offset 0 as
+    a 4-byte little-endian length prefix + UTF-8 bytes;
+  - allowed imports only `env.memory` and `env.fuel`; no time/random/network/filesystem;
+  - same `ok` / `yielded` / `failed` / `invalid` outcome classification as the QuickJS adapter.
 - `src/effect-executor.ts` — **post-commit effect executor** with Effect:
   - executes committed outbox requests sequentially in deterministic order;
   - forwards each request's `idempotencyKey` to the external handler;
@@ -37,4 +44,6 @@ pnpm check        # tsc --noEmit && vitest run
   A2 only performs bounded adapter work after commit (BFX/BPR).
 - `fuel` units are deterministic QuickJS interrupt callbacks for this reference adapter; the
   production host may map them to BPS limits without exposing wall-clock guards as semantics.
-- Host wiring (A3) will register these adapters behind `blockies-wasm` / the TS host loop.
+- Host wiring (A3) registers these adapters behind `blockies-wasm` / the TS host loop.
+- WASM modules are expected to call `env.fuel(units)` in loops; production toolchains can insert
+  these calls during module compilation/build.
