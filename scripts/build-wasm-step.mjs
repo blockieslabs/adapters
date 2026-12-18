@@ -3,18 +3,20 @@
  * Build tool for Blockies WASM step modules.
  *
  * Usage:
- *   blockies-wasm-step build <input.wat> [-o output.wasm]
+ *   blockies-wasm-step build <input.wat|input.wasm> [-o output.wasm]
  *   blockies-wasm-step inspect <module.wasm>
  *
- * The tool instruments WAT with deterministic `env.fuel(1)` calls at function entry and loop
- * heads, requires the `env.memory` import, compiles with wabt, validates the WASM step ABI and
- * prints deterministic metadata (sha256 digest, imports, exports). Compiled Rust/C modules can
- * call `env.fuel(units)` explicitly or go through a binary instrumentation pass later.
+ * WAT inputs are instrumented with deterministic `env.fuel(1)` calls at function entry and loop
+ * heads, compiled with wabt, and validated against the WASM step ABI. Compiled `.wasm` inputs go
+ * through the Rust binary instrumentation pass (`rust/wasm-step-tool`), which performs the same
+ * ABI validation and fuel injection without recompiling from text. Both paths print deterministic
+ * metadata (sha256 digest, imports, exports).
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import wabtFactory from "wabt";
+import { instrumentWasmBinary } from "./wasm-step-binary.mjs";
 
 const FUEL_IMPORT_NAME = "$__blockies_fuel";
 
@@ -274,13 +276,37 @@ export function inspectWasmStep(bytes, exportName = "step") {
 async function main(argv) {
   const [command, input, ...rest] = argv;
   if (!command || !input || command === "--help" || command === "-h") {
-    console.log("usage: blockies-wasm-step build <input.wat> [-o output.wasm] | inspect <module.wasm>");
+    console.log(
+      "usage: blockies-wasm-step build <input.wat|input.wasm> [-o output.wasm] | inspect <module.wasm>",
+    );
     return command ? 1 : 0;
   }
   if (command === "build") {
     const outIndex = rest.indexOf("-o");
-    const outPath = outIndex >= 0 ? rest[outIndex + 1] : input.replace(/\.wat$/, ".wasm");
+    const isBinary = input.endsWith(".wasm");
+    const defaultOut = isBinary
+      ? input.replace(/\.wasm$/, ".instrumented.wasm")
+      : input.replace(/\.wat$/, ".wasm");
+    const outPath = outIndex >= 0 ? rest[outIndex + 1] : defaultOut;
     if (!outPath) throw new Error("missing output path");
+    if (isBinary) {
+      const result = instrumentWasmBinary(new Uint8Array(readFileSync(resolve(input))));
+      writeFileSync(resolve(outPath), result.bytes);
+      const module = new WebAssembly.Module(result.bytes);
+      const abi = validateAbi(module, "step");
+      console.log(
+        JSON.stringify(
+          {
+            output: resolve(outPath),
+            digest: result.metadata.digest,
+            ...abi,
+          },
+          null,
+          2,
+        ),
+      );
+      return 0;
+    }
     const result = await buildWasmStep(readFileSync(resolve(input), "utf8"), { filename: input });
     writeFileSync(resolve(outPath), result.bytes);
     const { bytes: _bytes, wat: _wat, ...metadata } = result;

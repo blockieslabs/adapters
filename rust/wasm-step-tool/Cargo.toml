@@ -1,0 +1,10 @@
+[package]
+name = "blockies-wasm-step-tool"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Binary fuel instrumentation and ABI inspection for Blockies WASM step modules"
+
+[dependencies]
+wasmparser = "0.245.1"
+wasm-encoder = { version = "0.245.1", features = ["wasmparser"] }

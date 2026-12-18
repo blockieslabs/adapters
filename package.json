@@ -8,7 +8,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm typecheck && pnpm test",
+    "check": "pnpm typecheck && cargo test --manifest-path rust/wasm-step-tool/Cargo.toml --target-dir rust/wasm-step-tool/target && pnpm test",
     "wasm-step": "node scripts/build-wasm-step.mjs"
   },
   "dependencies": {
