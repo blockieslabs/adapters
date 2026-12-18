@@ -31,6 +31,21 @@ Non-deterministic and external work sits here behind narrow contracts so A1 stay
   - returns `ok`/`error` completion envelopes for the host to deliver in a later transaction;
   - never writes World state; missing handlers fail safely as error completions.
 
+## WASM step build tooling
+
+`scripts/build-wasm-step.mjs` (bin: `blockies-wasm-step`) instruments WAT with deterministic
+`env.fuel(1)` calls at function entry and loop heads (idempotently), validates the
+`env.memory` / `env.fuel` ABI, compiles with `wabt` and prints sha256/import/export metadata:
+
+```sh
+pnpm wasm-step build path/to/step.wat -o step.wasm
+pnpm wasm-step inspect step.wasm
+```
+
+`instrumentWat`, `buildWasmStep` and `inspectWasmStep` are also exported for build pipelines.
+Modules compiled from Rust/C can import and call `env.fuel(units)` explicitly; a binary
+instrumentation pass for arbitrary compiled modules remains future tooling.
+
 ## Commands
 
 ```sh

@@ -191,6 +191,9 @@ importers:
       quickjs-emscripten:
         specifier: 0.32.0
         version: 0.32.0
+      wabt:
+        specifier: 1.0.39
+        version: 1.0.39
     devDependencies:
       '@effect/vitest':
         specifier: 4.2.1
@@ -204,9 +207,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.10.1)(vite@8.4.4(@types/node@24.10.1))
-      wabt:
-        specifier: 1.0.39
-        version: 1.0.39
 
 packages:
 

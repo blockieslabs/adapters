@@ -8,20 +8,24 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm typecheck && pnpm test",
+    "wasm-step": "node scripts/build-wasm-step.mjs"
   },
   "dependencies": {
     "effect": "4.2.1",
-    "quickjs-emscripten": "0.32.0"
+    "quickjs-emscripten": "0.32.0",
+    "wabt": "1.0.39"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.1",
     "@types/node": "24.10.1",
     "typescript": "7.1.2",
-    "vitest": "5.1.2",
-    "wabt": "1.0.39"
+    "vitest": "5.1.2"
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "bin": {
+    "blockies-wasm-step": "./scripts/build-wasm-step.mjs"
   }
 }
